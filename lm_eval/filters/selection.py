@@ -31,12 +31,13 @@ class TakeKFilter(Filter):
         super().__init__(**kwargs)
 
     def apply(self, resps, docs):
-        # need resp to be subscriptable to check below
         resps = list(resps)
-        # check we have at least k responses per doc, else we can't take the first k
-        assert len(resps[0]) >= self.k, (
-            f"Need at least {self.k} responses per doc to take first {self.k}, but got {len(resps[0])} only! Please increase TaskConfig.repeats ."
-        )
+        for group in resps:
+            if len(group) < self.k:
+                raise AssertionError(
+                    f"Need at least {self.k} responses per doc to take first {self.k}, "
+                    f"but got {len(group)} only! Please increase TaskConfig.repeats."
+                )
         return map(lambda r: r[: self.k], resps)
 
 

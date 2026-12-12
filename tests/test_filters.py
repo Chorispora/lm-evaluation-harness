@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from lm_eval.filters.extraction import MultiChoiceRegexFilter
+from lm_eval.filters.selection import TakeKFilter
 from lm_eval.filters.transformation import SPANFilter
 
 
@@ -97,3 +98,14 @@ def test_bbh_multi_choice_regex_prefix_choice_does_not_shadow_longer_choice(vari
 
     assert filt.apply([["The answer is Batman Returns"]], docs) == [["(B)"]]
     assert filt.apply([["The answer is Batman"]], docs) == [["(A)"]]
+
+
+def test_take_first_k_rejects_short_later_response_group():
+    responses = iter([["a", "b"], ["c"]])
+    with pytest.raises(AssertionError, match="Need at least 2 responses per doc"):
+        list(TakeKFilter(k=2).apply(responses, [{}, {}]))
+
+
+def test_take_first_k_preserves_order_for_iterators():
+    responses = iter([["a", "b", "c"], ["d", "e"]])
+    assert list(TakeKFilter(k=2).apply(responses, [{}, {}])) == [["a", "b"], ["d", "e"]]
