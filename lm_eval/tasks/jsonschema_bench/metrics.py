@@ -113,6 +113,17 @@ def schema_conform_with_format_checker(
     return True
 
 
+def _parse_prediction(prediction: str) -> Any:
+    """Decode raw JSON or JSON wrapped in a Markdown code fence."""
+    text = prediction.strip()
+    if text.startswith("```") and text.endswith("```"):
+        text = text[3:-3]
+        language, separator, body = text.partition("\n")
+        if separator and language.strip().lower() == "json":
+            text = body
+    return json.loads(text)
+
+
 def schema_compliance(references: list[str], predictions: list[str]) -> bool:
     assert len(references) == 1, (
         "We only have one reference for this task, which is the JSON schema."
@@ -125,7 +136,7 @@ def schema_compliance(references: list[str], predictions: list[str]) -> bool:
 
     json_schema = json.loads(reference.strip())
     try:
-        json_obj = json.loads(prediction.strip().strip("```").strip("json"))
+        json_obj = _parse_prediction(prediction)
     except json.JSONDecodeError:
         return False
 
@@ -151,7 +162,7 @@ def json_validity(references: list[str], predictions: list[str]) -> bool:
     )
     prediction = predictions[0]  # Since predictions is a list of lists
     try:
-        json.loads(prediction.strip().strip("```").strip("json").strip())
+        _parse_prediction(prediction)
     except json.JSONDecodeError:
         return False
     return True
